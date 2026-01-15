@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Church Timer Control</title>
+    <style>
+        /* Base Styles using Variables for easy switching */
+        :root { --bg: #000000; --text: #ffffff; --control-bg: #333; }
+        .light-mode { --bg: #ffffff; --text: #000000; --control-bg: #eeeeee; }
+
+        body { background-color: var(--bg); color: var(--text); font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; transition: background 0.3s; }
+        
+        #timer { font-size: 15vw; font-weight: bold; margin-bottom: 20px; }
+        
+        .controls { background: var(--control-bg); padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); text-align: center; border: 1px solid #888; color: black; }
+        .light-mode .controls { color: black; }
+
+        input { font-size: 1.5rem; width: 60px; padding: 5px; border-radius: 4px; }
+        button { font-size: 1.2rem; cursor: pointer; padding: 10px 20px; margin: 5px; border-radius: 4px; border: none; font-weight: bold; }
+        
+        .btn-start { background: #28a745; color: white; }
+        .btn-reset { background: #dc3545; color: white; }
+        .btn-theme { background: #6c757d; color: white; }
+        .btn-project { background: #007bff; color: white; }
+
+        .time-up { color: #ff0000 !important; animation: blinker 1s linear infinite; font-size: 10vw !important; }
+        @keyframes blinker { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+    <div id="timer">00:00</div>
+
+    <div class="controls">
+        <input type="number" id="minutes" value="5"> :
+        <input type="number" id="seconds" value="00">
+        <br><br>
+        <button class="btn-start" onclick="startTimer()">Start</button>
+        <button class="btn-reset" onclick="resetTimer()">Reset</button>
+        <button class="btn-theme" onclick="toggleTheme()">Toggle Theme</button>
+        <button class="btn-project" onclick="openProjector()">Launch Projector</button>
+    </div>
+
+    <script>
+        let countdown;
+        let projectorWindow = null;
+        let isLightMode = false;
+
+        function toggleTheme() {
+            isLightMode = !isLightMode;
+            document.body.classList.toggle('light-mode');
+            
+            // Update the projector window theme if it's open
+            if (projectorWindow && !projectorWindow.closed) {
+                projectorWindow.document.body.classList.toggle('light-mode');
+            }
+        }
+
+        function openProjector() {
+            projectorWindow = window.open("", "Projector", "width=800,height=600");
+            projectorWindow.document.body.innerHTML = `
+                <style>
+                    body { background: black; color: white; margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; font-family: sans-serif; transition: background 0.3s; }
+                    body.light-mode { background: white !important; color: black !important; }
+                    #pTimer { font-size: 30vw; font-weight: bold; }
+                    .time-up { color: #ff0000 !important; font-size: 20vw !important; animation: blink 1s linear infinite; }
+                    @keyframes blink { 50% { opacity: 0; } }
+                </style>
+                <div id="pTimer">00:00</div>
+            `;
+            // Ensure the new window matches the current theme immediately
+            if (isLightMode) projectorWindow.document.body.classList.add('light-mode');
+        }
+
+        function updateDisplay(text, isTimeUp) {
+            const mainDisplay = document.getElementById('timer');
+            mainDisplay.innerText = text;
+            isTimeUp ? mainDisplay.classList.add('time-up') : mainDisplay.classList.remove('time-up');
+
+            if (projectorWindow && !projectorWindow.closed) {
+                const pDisplay = projectorWindow.document.getElementById('pTimer');
+                pDisplay.innerText = text;
+                isTimeUp ? pDisplay.classList.add('time-up') : pDisplay.classList.remove('time-up');
+            }
+        }
+
+        function startTimer() {
+            clearInterval(countdown);
+            let mins = parseInt(document.getElementById('minutes').value) || 0;
+            let secs = parseInt(document.getElementById('seconds').value) || 0;
+            let totalSeconds = (mins * 60) + secs;
+
+            countdown = setInterval(() => {
+                let m = Math.floor(totalSeconds / 60);
+                let s = totalSeconds % 60;
+                let timeStr = `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+                
+                if (totalSeconds <= 0) {
+                    clearInterval(countdown);
+                    updateDisplay("TIME UP", true);
+                } else {
+                    updateDisplay(timeStr, false);
+                }
+                totalSeconds--;
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(countdown);
+            updateDisplay("00:00", false);
+        }
+    </script>
+</body>
+</html>
